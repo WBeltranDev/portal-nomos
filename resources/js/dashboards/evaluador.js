@@ -249,6 +249,18 @@ export function abrirConcertacionEvaluador(card, ev) {
     if (seccionSolMod) seccionSolMod.classList.toggle('hidden', !puedeSolicitarMod);
     if (!puedeSolicitarMod && modalSolMod) modalSolMod.classList.add('hidden');
 
+    // Evaluación creada por error: se puede eliminar mientras la concertación
+    // no esté firmada. El servidor vuelve a validar todas las condiciones.
+    const seccionEliminar = document.getElementById('seccion-eliminar-evaluacion');
+    const modalEliminar = document.getElementById('modal-eliminar-evaluacion');
+    const puedeEliminar = ev.estado === 'EN_PROCESO'
+        && !ev.concertacion_firmada
+        && Number(ev.fase_actual || 1) < 3
+        && !ev.es_traslado
+        && ev.estado_impedimento == null;
+    if (seccionEliminar) seccionEliminar.classList.toggle('hidden', !puedeEliminar);
+    if (modalEliminar) modalEliminar.classList.add('hidden');
+
     const avisoTraslado = document.getElementById('aviso-traslado-evaluador');
     if (avisoTraslado) avisoTraslado.classList.toggle('hidden', !(ev.es_traslado || ev.bloqueado_por_impedimento));
 
@@ -1564,6 +1576,18 @@ export function mostrarModalImpedimento() {
 }
 
 
+export function mostrarModalEliminarEvaluacion() {
+    const modal = document.getElementById('modal-eliminar-evaluacion');
+    const form = document.getElementById('form-eliminar-evaluacion');
+    if (!modal || !form || !selectedEvaluacionId) return;
+    form.action = `/evaluaciones/${selectedEvaluacionId}/eliminar`;
+    const nombre = document.getElementById('eliminar-evaluacion-nombre');
+    if (nombre && selectedEvaluacionData) {
+        nombre.textContent = `${selectedEvaluacionData.evaluado_nombres || ''} ${selectedEvaluacionData.evaluado_apellidos || ''}`.trim();
+    }
+    modal.classList.toggle('hidden');
+}
+
 export function seleccionarEvaluacionPorId(idEvaluacion, targetTab = 'recursos') {
     const sec = document.getElementById('section-evaluaciones-evaluador');
     if (sec && sec.classList.contains('hidden')) {
@@ -1594,6 +1618,7 @@ export function seleccionarEvaluacionPorId(idEvaluacion, targetTab = 'recursos')
 
 // Global window exposure
 window.seleccionarEvaluacionPorId = seleccionarEvaluacionPorId;
+window.mostrarModalEliminarEvaluacion = mostrarModalEliminarEvaluacion;
 window.seleccionarPersonaEvaluador = seleccionarPersonaEvaluador;
 window.abrirConcertacionEvaluador = abrirConcertacionEvaluador;
 window.cambiarTabEvaluador = cambiarTabEvaluador;

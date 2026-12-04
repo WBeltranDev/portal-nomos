@@ -340,6 +340,14 @@
                                     </form>
                                 </div>
 
+                                <!-- Eliminar una evaluación creada por error (solo antes de firmar la concertación) -->
+                                <div id="seccion-eliminar-evaluacion" class="hidden mt-4">
+                                    <button type="button" onclick="mostrarModalEliminarEvaluacion()" class="w-full flex items-center justify-center gap-2 border-2 border-dashed border-red-200 hover:border-red-500 text-red-500 hover:text-red-700 px-4 py-3 rounded-xl text-xs font-bold transition">
+                                        <span class="material-symbols-outlined text-base">delete</span>
+                                        Eliminar evaluación creada por error
+                                    </button>
+                                </div>
+
                                 <!-- Solicitar Modificación de Compromisos por Incapacidad (S10) -->
                                 <div id="seccion-solicitar-modificacion-evaluador" class="hidden mt-4">
                                     <button type="button" onclick="mostrarModalSolicitudModificacion()" class="w-full flex items-center justify-center gap-2 border-2 border-dashed border-neutral-300 hover:border-[#00594E] text-neutral-500 hover:text-[#00594E] px-4 py-3 rounded-xl text-xs font-bold transition">
@@ -365,6 +373,19 @@
                                         <p class="text-[10px] text-slate-400 mt-1">Opcional: pega el enlace del soporte que respalda la solicitud.</p>
                                     </div>
                                     <button type="submit" class="bg-red-700 text-white px-4 py-2 rounded-xl text-xs font-bold w-full">Enviar a Talento Humano</button>
+                                </form>
+                            </div>
+
+                            <div id="modal-eliminar-evaluacion" class="hidden mt-4 bg-red-50 p-4 border border-red-200 rounded-xl">
+                                <h4 class="font-bold text-red-800 text-sm mb-1">Eliminar evaluación</h4>
+                                <p class="text-[11px] text-red-700 mb-3">Se borrará la evaluación de <b id="eliminar-evaluacion-nombre"></b> con sus compromisos en borrador. Esta acción no se puede deshacer y quedará registrada; Talento Humano recibirá un aviso.</p>
+                                <form method="POST" action="" id="form-eliminar-evaluacion" onsubmit="return confirm('¿Seguro que deseas eliminar esta evaluación? Esta acción no se puede deshacer.')" class="space-y-3">
+                                    @csrf
+                                    <div>
+                                        <label class="text-[10px] font-bold text-red-700 uppercase">Motivo</label>
+                                        <textarea name="motivo" class="w-full text-xs p-2 rounded border" required minlength="10" maxlength="500" placeholder="Ej: se creó por error; el semestre ya estaba calificado."></textarea>
+                                    </div>
+                                    <button type="submit" class="bg-red-700 text-white px-4 py-2 rounded-xl text-xs font-bold w-full">Eliminar evaluación</button>
                                 </form>
                             </div>
 

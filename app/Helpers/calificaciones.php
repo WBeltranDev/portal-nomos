@@ -149,6 +149,47 @@ if (!function_exists('evaluacionEsTramoTraslado')) {
     }
 }
 
+if (!function_exists('motivoSemestreYaCalificado')) {
+    /**
+     * Motivo por el que no se puede abrir una evaluación nueva porque el
+     * semestre del funcionario ya está calificado, o null si se puede.
+     *
+     * - Con nota importada por contingencia, el semestre está cerrado.
+     * - Una evaluación semestral no se abre si ya hay cualquier evaluación
+     *   calificada en el periodo (las parciales ya dan la nota del semestre).
+     * - Una parcial no se abre si el semestre ya se calificó completo; entre
+     *   tramos sí, porque cada tramo es una parcial nueva.
+     */
+    function motivoSemestreYaCalificado(int $idVincEvaluado, object $periodo, string $tipoEvaluacion): ?string
+    {
+        $calificadas = ['CALIFICADA', 'APELACION', 'CERRADA'];
+
+        if (Schema::hasTable('nota_semestre_importada') && DB::table('nota_semestre_importada')->where([
+            'id_vinculacion' => $idVincEvaluado,
+            'anio' => (int) $periodo->anio,
+            'semestre' => (int) $periodo->semestre,
+            'sistema' => strtoupper(trim((string) $periodo->sistema)),
+        ])->exists()) {
+            return 'El semestre de este funcionario ya está calificado con una nota cargada por Talento Humano (contingencia). No se puede abrir otra evaluación.';
+        }
+
+        $query = DB::table('evaluacion')
+            ->where('id_periodo', $periodo->id_periodo)
+            ->where('id_vinc_evaluado', $idVincEvaluado)
+            ->whereIn('estado', $calificadas);
+
+        if ($tipoEvaluacion === 'PARCIAL') {
+            $query->whereIn('tipo_evaluacion', ['SEMESTRE_1', 'SEMESTRE_2']);
+        }
+
+        if ($query->exists()) {
+            return 'El semestre de este funcionario ya está calificado en este periodo. No se puede abrir otra evaluación.';
+        }
+
+        return null;
+    }
+}
+
 /**
  * Calcula la nota final de una evaluación según los documentos oficiales de Unitrópico.
  *

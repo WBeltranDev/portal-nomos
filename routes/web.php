@@ -1081,6 +1081,33 @@ Route::post('/evaluacion/{id}/impedimento', function (\Illuminate\Http\Request $
     return back()->with('success', 'Solicitud registrada correctamente. Queda en espera de revisión por Talento Humano.');
 })->name('evaluacion.impedimento');
 
+// Evaluación creada por error: el evaluador a cargo la puede eliminar mientras
+// la concertación no esté firmada. El servicio vuelve a comprobar todo.
+Route::post('/evaluaciones/{id}/eliminar', function (Request $request, int $id) {
+    $auth = session('usuario_autenticado');
+    abort_unless($auth && ($auth['rol_activo'] ?? null) === 'evaluador', 403);
+
+    $data = $request->validate([
+        'motivo' => ['required', 'string', 'min:10', 'max:500'],
+    ], [
+        'motivo.required' => 'Indica por qué se elimina la evaluación.',
+        'motivo.min' => 'El motivo debe tener al menos 10 caracteres.',
+    ]);
+
+    $misVinculaciones = DB::table('vinculacion')
+        ->where('id_funcionario', $auth['id_funcionario'] ?? null)
+        ->pluck('id_vinculacion')
+        ->all();
+
+    $error = app(\App\Services\EliminacionEvaluacion::class)->eliminar($id, $misVinculaciones, trim($data['motivo']));
+
+    if ($error) {
+        return back()->withErrors(['evaluacion' => $error]);
+    }
+
+    return back()->with('success', 'La evaluación se eliminó. Si corresponde, ya puedes crear la evaluación correcta.');
+})->name('evaluacion.eliminar');
+
 Route::post('/cambiar-contrasena', function (Request $request) {
     abort_unless(session()->has('usuario_autenticado'), 403);
 
@@ -1208,6 +1235,10 @@ Route::post('/evaluador/asignaciones', function (Request $request) {
 
     if ($tieneAbierta) {
         return back()->withErrors(['asignaciones' => 'El funcionario ya tiene una evaluación abierta en este periodo. Debe calificarse antes de abrir otra.']);
+    }
+
+    if ($motivoCalificado = motivoSemestreYaCalificado((int) $data['id_vinc_evaluado'], $periodo, $data['tipo_evaluacion'])) {
+        return back()->withErrors(['asignaciones' => $motivoCalificado]);
     }
 
     // S6 — Bloqueo del flujo del evaluador: no se abre un nuevo ciclo si el
