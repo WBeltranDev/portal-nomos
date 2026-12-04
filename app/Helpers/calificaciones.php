@@ -391,8 +391,10 @@ if (!function_exists('calcularNotaEvaluacion')) {
     $notaProrrateo   = null;
     $factorProrrateo = null;
     if ($evaluacion->dias_laborados && (int)$evaluacion->dias_laborados > 0 && ! evaluacionEsTramoTraslado($idEvaluacion)) {
+        // Con retiro dentro del periodo, el periodo de esta evaluación termina en
+        // la fecha de corte: los días posteriores al retiro no reducen la nota.
         $fechaInicio = new \DateTime($evaluacion->fecha_inicio);
-        $fechaFin    = new \DateTime($evaluacion->fecha_fin);
+        $fechaFin    = new \DateTime($evaluacion->fecha_corte ?? $evaluacion->fecha_fin);
         $diasPeriodo = $fechaInicio->diff($fechaFin)->days + 1;
         if ($diasPeriodo > 0 && (int)$evaluacion->dias_laborados < $diasPeriodo) {
             $factorProrrateo = (int)$evaluacion->dias_laborados / $diasPeriodo;
@@ -494,5 +496,18 @@ if (!function_exists('calcularNotaEvaluacion')) {
         'pendientes'                => $pendientes,
         'estado'                    => $evaluacion->estado,
     ];
+}
+}
+
+if (!function_exists('inicialesNombre')) {
+/**
+ * Iniciales para el avatar (primer nombre y primer apellido), en mayúscula y
+ * sin tildes: substr cortaba la "Á" de ÁNGELA a la mitad del carácter.
+ */
+function inicialesNombre(?string $nombres, ?string $apellidos): string
+{
+    $inicial = fn (?string $texto) => mb_substr(\Illuminate\Support\Str::ascii(trim((string) $texto)), 0, 1);
+
+    return strtoupper($inicial($nombres) . $inicial($apellidos));
 }
 }

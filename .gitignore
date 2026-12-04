@@ -36,3 +36,7 @@ bootstrap/app.php
 
 # Configuración local de Docker (cada entorno mantiene la suya)
 docker-compose.yml
+respaldos/
+
+# Paquete de registro DNDA (contiene datos personales)
+Registro DNDA SERAG/

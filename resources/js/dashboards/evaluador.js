@@ -1,7 +1,7 @@
 /**
  * Evaluador Dashboard JS Module
  */
-import { escapeHtml, fetchJson, parseErrorMessage, showInlineMessage, navegarMenu, renderResultado, actualizarFaseLabel, getEscala, renderEnlacesRecurso, abrirModalDecisionRecurso, recordarSeleccion, seleccionRecordada, volvioDeUnaAccion, CLAVE_EVALUACION, avisar, confirmarAccion } from './common.js';
+import { escapeHtml, iniciales, fetchJson, parseErrorMessage, showInlineMessage, navegarMenu, renderResultado, actualizarFaseLabel, getEscala, renderEnlacesRecurso, abrirModalDecisionRecurso, recordarSeleccion, seleccionRecordada, volvioDeUnaAccion, CLAVE_EVALUACION, avisar, confirmarAccion } from './common.js';
 
 /**
  * Atributos min/max/step de los campos de nota, derivados de la escala
@@ -132,7 +132,7 @@ export function seleccionarPersonaEvaluador(card, persona) {
     };
     const panel = document.getElementById('panel-apertura-evaluacion');
     if (panel) panel.classList.remove('hidden');
-    setText('empleado-avatar', ((persona.nombres?.[0] || '') + (persona.apellidos?.[0] || '')).toUpperCase() || '--');
+    setText('empleado-avatar', iniciales(persona.nombres, persona.apellidos) || '--');
     setText('empleado-nombre', nombreCompleto || 'Selecciona una persona');
     setText('empleado-cargo', `${persona.cargo || 'Sin cargo'} - ${persona.area || 'Sin área'}`);
     setText('empleado-documento', persona.numero_doc || persona.codigo_cargo || '-');

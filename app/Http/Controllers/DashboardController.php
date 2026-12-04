@@ -98,6 +98,7 @@ class DashboardController extends Controller
         $funcionariosNoCalificados = collect();
         $evaluacionesExtratiempo = collect();
         $historialExtratiempo = collect();
+        $evaluacionesCorte = collect();
         $vinculacionesJerarquia = collect();
         $jefesDisponibles = collect();
 
@@ -287,6 +288,26 @@ class DashboardController extends Controller
                 ->whereIn('p.estado', ['ABIERTO'])
                 ->orderByDesc('e.id_evaluacion')
                 ->get();
+
+            // Retiro dentro del periodo: evaluaciones a las que Talento Humano puede
+            // ponerles fecha de corte (los tramos de traslado no, se corta la vigente).
+            if (Schema::hasColumn('evaluacion', 'fecha_corte')) {
+                $evaluacionesCorte = DB::table('evaluacion as e')
+                    ->join('vinculacion as v', 'v.id_vinculacion', '=', 'e.id_vinc_evaluado')
+                    ->join('funcionario as f', 'f.id_funcionario', '=', 'v.id_funcionario')
+                    ->join('periodo as p', 'p.id_periodo', '=', 'e.id_periodo')
+                    ->where('e.es_traslado', 0)
+                    ->where(fn ($q) => $q->where('p.estado', 'ABIERTO')->orWhereNotNull('e.fecha_corte'))
+                    ->select(
+                        'e.id_evaluacion', 'e.estado', 'e.tipo_evaluacion', 'e.fecha_corte', 'e.motivo_corte',
+                        'e.fecha_corte_registrada_el', 'e.fecha_corte_registrada_por',
+                        'f.nombres', 'f.apellidos', 'f.numero_doc', 'v.cargo',
+                        'p.sistema', 'p.anio', 'p.semestre', 'p.fecha_inicio', 'p.fecha_fin'
+                    )
+                    ->orderBy('f.apellidos')
+                    ->orderBy('f.nombres')
+                    ->get();
+            }
 
             $historialExtratiempo = [];
             if (Schema::hasTable('concertacion_extratiempo')) {
@@ -849,7 +870,7 @@ class DashboardController extends Controller
             'vacantes',
             'periodosParciales', 'funcionariosParaPeriodoParcial', 'vinculacionesReemplazo',
             'evaluadoresDelegacion', 'delegadosDisponibles', 'plazasDelegables', 'impedimentos',
-            'cargosCatalogo', 'dependenciasCatalogo', 'funcionariosNoCalificados', 'evaluacionesExtratiempo', 'historialExtratiempo',
+            'cargosCatalogo', 'dependenciasCatalogo', 'funcionariosNoCalificados', 'evaluacionesExtratiempo', 'historialExtratiempo', 'evaluacionesCorte',
             'vinculacionesJerarquia', 'jefesDisponibles',
             'notificaciones', 'notificacionesNoLeidas', 'matrizCalificaciones', 'aniosMatriz', 'anioMatriz',
             'encuestaCapacitacion'

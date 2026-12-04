@@ -21,6 +21,8 @@
             IMPEDIMENTO_RESUELTO: 'Impedimento o recusación resuelto',
             DESACUERDO_REGISTRADO: 'Desacuerdo del evaluado',
             EXTRATIEMPO_HABILITADO: 'Concertación en extratiempo habilitada',
+            FECHA_CORTE_REGISTRADA: 'Fecha de corte por retiro registrada',
+            FECHA_CORTE_QUITADA: 'Fecha de corte por retiro quitada',
             EJES_DEFINIDOS: 'Ejes misionales definidos',
             COMPROMISOS_COPIADOS: 'Compromisos copiados de un tramo anterior',
             COMPROMISO_CREADO: 'Compromiso creado',

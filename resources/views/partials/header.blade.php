@@ -44,7 +44,7 @@
         <div class="relative">
             <button type="button" onclick="toggleProfileMenu()" class="flex items-center gap-3 rounded-full pl-1 pr-3 py-1.5 hover:bg-white/10 transition">
                 <div class="w-10 h-10 rounded-full bg-[#B5A160] text-white font-black flex items-center justify-center shadow-lg">
-                    {{ strtoupper(substr($usuario['nombres'] ?? 'U', 0, 1) . substr($usuario['apellidos'] ?? 'X', 0, 1)) }}
+                    {{ inicialesNombre($usuario['nombres'] ?? 'U', $usuario['apellidos'] ?? 'X') }}
                 </div>
                 <span class="material-symbols-outlined text-white/80 text-base hidden sm:block">expand_more</span>
             </button>

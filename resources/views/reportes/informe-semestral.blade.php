@@ -82,7 +82,10 @@
 </table>
 
 <h2 class="titulo">Evaluación {{ $sistema }} — {{ $info['tipo_nombre'] }}</h2>
-<div class="subinfo">Periodo: {{ \Carbon\Carbon::parse($info['periodo']->fecha_inicio)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($info['periodo']->fecha_fin)->format('d/m/Y') }}</div>
+<div class="subinfo">{{ !empty($info['periodo']->fecha_corte) ? 'Periodo evaluado' : 'Periodo' }}: {{ \Carbon\Carbon::parse($info['periodo']->fecha_inicio)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($info['periodo']->fecha_fin)->format('d/m/Y') }}</div>
+@if(!empty($info['periodo']->fecha_corte))
+<div class="subinfo"><b>Evaluación con corte por retiro del servicio el {{ \Carbon\Carbon::parse($info['periodo']->fecha_corte)->format('d/m/Y') }}</b>@if(!empty($info['periodo']->motivo_corte)) — {{ $info['periodo']->motivo_corte }}@endif</div>
+@endif
 <div class="subinfo" style="color:#64748b; font-style:italic;">Documento generado el {{ $generadoEn->format('d/m/Y') }} a las {{ $generadoEn->format('H:i') }}</div>
 
 {{-- ============ INFORMACIÓN GENERAL (EVALUADO Y EVALUADOR) ============ --}}

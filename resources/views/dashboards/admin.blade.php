@@ -89,7 +89,7 @@
                                             <h3 class="text-base font-black text-slate-900 leading-snug">{{ $e->nombres }} {{ $e->apellidos }}</h3>
                                             <p class="text-xs text-slate-500">{{ $e->nombre_cargo ?? 'Sin cargo' }}</p>
                                         </div>
-                                        <span class="w-8 h-8 rounded-full flex items-center justify-center {{ $e->es_vacante ? 'bg-amber-600' : ($e->activo ? 'bg-[#00594E]' : 'bg-slate-400') }} text-white text-xs font-bold">{{ strtoupper(substr($e->nombres, 0, 1) . substr($e->apellidos, 0, 1)) }}</span>
+                                        <span class="w-8 h-8 rounded-full flex items-center justify-center {{ $e->es_vacante ? 'bg-amber-600' : ($e->activo ? 'bg-[#00594E]' : 'bg-slate-400') }} text-white text-xs font-bold">{{ inicialesNombre($e->nombres, $e->apellidos) }}</span>
                                     </div>
                                     <div class="mt-3 space-y-1 text-xs text-slate-600">
                                         <p><span class="font-bold">Doc:</span> {{ $e->documento_identidad }}</p>
@@ -1410,6 +1410,85 @@
                             </div>
                         @empty
                             <div class="py-8 text-center text-slate-500 text-xs rounded-xl border border-dashed border-slate-200">No hay registros de extratiempo concedidos.</div>
+                        @endforelse
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: RETIROS - fecha de corte de la evaluación (Admin Only) -->
+            <section id="section-retiros" class="section-content hidden space-y-6">
+                <div class="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+                    <div class="panel-card rounded-3xl p-6">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="material-symbols-outlined text-[#00594E]">event_busy</span>
+                            <h2 class="text-2xl sm:text-3xl font-black text-slate-900">Retiros (fecha de corte)</h2>
+                        </div>
+                        <p class="text-sm text-slate-500 mb-6">Cuando un funcionario se retira antes de que termine el periodo (por ejemplo, por renuncia), registra aquí la fecha de retiro. La evaluación y su informe en PDF quedan hasta esa fecha.</p>
+
+                        <form method="POST" action="" id="form-fecha-corte" class="space-y-4">
+                            @csrf
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Evaluación del funcionario</label>
+                                <select id="select-evaluacion-corte" onchange="document.getElementById('form-fecha-corte').action = this.value ? '/admin/evaluaciones/' + this.value + '/fecha-corte' : ''; const o = this.selectedOptions[0]; const f = document.getElementById('input-fecha-corte'); f.min = o?.dataset.inicio || ''; f.max = o?.dataset.maximo || '';" class="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-white outline-none focus:border-[#00594E]" required>
+                                    <option value="">Selecciona la evaluación del funcionario</option>
+                                    @foreach($evaluacionesCorte as $ec)
+                                        <option value="{{ $ec->id_evaluacion }}" data-inicio="{{ \Carbon\Carbon::parse($ec->fecha_inicio)->toDateString() }}" data-maximo="{{ \Carbon\Carbon::parse($ec->fecha_fin)->subDay()->toDateString() }}">
+                                            {{ $ec->apellidos }} {{ $ec->nombres }} ({{ $ec->cargo }}) - {{ $ec->sistema }} {{ $ec->anio }}-{{ (int) $ec->semestre === 1 ? 'A' : 'B' }} [{{ $ec->estado }}]{{ $ec->fecha_corte ? ' · corte ' . \Carbon\Carbon::parse($ec->fecha_corte)->format('d/m/Y') : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Fecha de retiro (último día evaluado)</label>
+                                <input type="date" name="fecha_corte" id="input-fecha-corte" class="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-white outline-none focus:border-[#00594E]" required>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Motivo y soporte</label>
+                                <textarea name="motivo_corte" rows="3" maxlength="500" class="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-white outline-none focus:border-[#00594E]" placeholder="Ej. Renuncia aceptada mediante Resolución 123 del 10/12/2026" required></textarea>
+                            </div>
+                            <button type="submit" class="w-full bg-[#00594E] hover:brightness-110 text-white rounded-xl py-2.5 text-xs font-bold transition shadow-md flex items-center justify-center gap-2">
+                                <span class="material-symbols-outlined text-sm">event_busy</span> Registrar fecha de corte
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="panel-card rounded-3xl p-6 bg-slate-50 border border-slate-100 flex flex-col justify-center">
+                        <div class="text-center space-y-3">
+                            <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm mx-auto text-[#00594E]">
+                                <span class="material-symbols-outlined text-3xl">info</span>
+                            </div>
+                            <h3 class="text-base font-black text-slate-800">Sobre la fecha de corte</h3>
+                            <p class="text-xs text-slate-500">El informe mostrará «Periodo evaluado: inicio al día del retiro» y la constancia del retiro. Los días posteriores al retiro no reducen la nota. Si el funcionario tuvo traslados, el corte se registra en su evaluación vigente.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card rounded-3xl p-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-base">history</span>
+                        Evaluaciones con fecha de corte
+                    </h3>
+                    <div class="space-y-3">
+                        @forelse($evaluacionesCorte->whereNotNull('fecha_corte') as $ec)
+                            <div class="rounded-2xl border border-slate-100 bg-white p-4 space-y-2">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-black text-slate-800">{{ $ec->apellidos }} {{ $ec->nombres }}</p>
+                                        <p class="text-[10px] text-slate-400">{{ $ec->cargo }} · {{ $ec->sistema }} {{ $ec->anio }}-{{ (int) $ec->semestre === 1 ? 'A' : 'B' }} · {{ $ec->estado }}</p>
+                                    </div>
+                                    <span class="text-[10px] font-bold rounded-full px-2.5 py-1 bg-amber-50 text-amber-700">Evaluado hasta {{ \Carbon\Carbon::parse($ec->fecha_corte)->format('d/m/Y') }}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-600"><span class="font-bold text-slate-700">Motivo:</span> {{ $ec->motivo_corte }}</p>
+                                <div class="flex flex-wrap items-center justify-between gap-4 text-[10px] text-slate-500 border-t border-slate-100 pt-2">
+                                    <p>Registrado por {{ $ec->fecha_corte_registrada_por ?? 'Talento Humano' }}{{ $ec->fecha_corte_registrada_el ? ' el ' . \Carbon\Carbon::parse($ec->fecha_corte_registrada_el)->format('d/m/Y') : '' }}</p>
+                                    <form method="POST" action="/admin/evaluaciones/{{ $ec->id_evaluacion }}/fecha-corte" onsubmit="return confirm('¿Quitar la fecha de corte? La evaluación volverá a cubrir todo el periodo.');">
+                                        @csrf
+                                        <button type="submit" class="text-[10px] font-bold text-rose-600 hover:underline">Quitar fecha de corte</button>
+                                    </form>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="py-8 text-center text-slate-500 text-xs rounded-xl border border-dashed border-slate-200">Ninguna evaluación tiene fecha de corte.</div>
                         @endforelse
                     </div>
                 </div>

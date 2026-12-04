@@ -56,6 +56,10 @@
             <span class="material-symbols-outlined">history_toggle_off</span>
             Extratiempo
         </button>
+        <button type="button" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-700 transition" onclick="navegarMenu(this, 'retiros')">
+            <span class="material-symbols-outlined">event_busy</span>
+            Retiros (fecha de corte)
+        </button>
         <button type="button" class="sidebar-link w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-slate-700 transition" onclick="navegarMenu(this, 'delegaciones')">
             <span class="material-symbols-outlined">supervisor_account</span>
             <span class="flex-1 text-left">Delegaciones</span>

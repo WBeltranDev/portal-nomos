@@ -32,7 +32,7 @@
                                             <h4 class="font-bold text-slate-900 text-sm leading-snug">{{ $persona->nombres }} {{ $persona->apellidos }}</h4>
                                             <p class="text-xs text-slate-500 mt-0.5">{{ $persona->cargo }} - {{ $persona->area }}</p>
                                         </div>
-                                        <span class="w-10 h-10 rounded-full bg-[#00594E] text-white flex items-center justify-center text-xs font-black">{{ strtoupper(substr($persona->nombres, 0, 1) . substr($persona->apellidos, 0, 1)) }}</span>
+                                        <span class="w-10 h-10 rounded-full bg-[#00594E] text-white flex items-center justify-center text-xs font-black">{{ inicialesNombre($persona->nombres, $persona->apellidos) }}</span>
                                     </div>
                                     <div class="flex flex-wrap gap-2 mt-3 text-[10px] font-bold uppercase">
                                         <span class="px-2 py-0.5 rounded-full bg-[#EAF2EF] text-[#00594E]">{{ $persona->sistema_evaluacion }}</span>
@@ -543,7 +543,7 @@
                                     {{-- Encabezado con el nombre del evaluado: separa un bloque por persona --}}
                                     <div class="flex items-center gap-3 px-4 py-3 bg-[#EAF2EF] border-b border-slate-200">
                                         <span class="w-9 h-9 rounded-full bg-[#00594E] text-white flex items-center justify-center text-[11px] font-black shrink-0">
-                                            {{ strtoupper(substr($grupo['nombres'], 0, 1) . substr($grupo['apellidos'], 0, 1)) }}
+                                            {{ inicialesNombre($grupo['nombres'], $grupo['apellidos']) }}
                                         </span>
                                         <div class="min-w-0">
                                             <h3 class="font-black text-slate-900 text-sm leading-snug truncate">

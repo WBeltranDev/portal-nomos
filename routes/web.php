@@ -2594,6 +2594,67 @@ Route::post('/admin/evaluaciones/{id}/extratiempo', function (Request $request, 
     return back()->with('success', ($tipo === 'CALIFICACION' ? 'Calificación' : 'Concertación') . ' en extratiempo habilitada correctamente.');
 })->name('admin.evaluaciones.extratiempo');
 
+// --- POST: Fecha de corte por retiro del servicio (admin) ---
+// El funcionario se retira dentro del periodo (renuncia, por ejemplo): la
+// evaluación se cierra en la fecha de retiro. El informe muestra el periodo
+// evaluado hasta esa fecha y los días posteriores no reducen la nota. Sin
+// fecha_corte se quita el corte.
+Route::post('/admin/evaluaciones/{id}/fecha-corte', function (Request $request, int $id) {
+    abort_unless(session('usuario_autenticado.rol_activo') === 'admin', 403);
+
+    $evaluacion = DB::table('evaluacion as ev')
+        ->join('periodo as p', 'p.id_periodo', '=', 'ev.id_periodo')
+        ->where('ev.id_evaluacion', $id)
+        ->select('ev.id_evaluacion', 'ev.fecha_corte', 'ev.motivo_corte', 'ev.es_traslado', 'p.fecha_inicio', 'p.fecha_fin')
+        ->first();
+    abort_unless($evaluacion, 404);
+
+    $data = $request->validate([
+        'fecha_corte' => ['nullable', 'date'],
+        'motivo_corte' => ['required_with:fecha_corte', 'nullable', 'string', 'max:500'],
+    ], [
+        'motivo_corte.required_with' => 'Indica el motivo y el soporte del retiro (por ejemplo, la resolución que acepta la renuncia).',
+    ]);
+
+    if ((int) $evaluacion->es_traslado === 1) {
+        return back()->withErrors(['fecha_corte' => 'Esta evaluación es un tramo de traslado: registra el corte en la evaluación vigente del funcionario.']);
+    }
+
+    if (empty($data['fecha_corte'])) {
+        if (! $evaluacion->fecha_corte) {
+            return back()->withErrors(['fecha_corte' => 'Esta evaluación no tiene fecha de corte.']);
+        }
+        DB::table('evaluacion')->where('id_evaluacion', $id)->update([
+            'fecha_corte' => null,
+            'motivo_corte' => null,
+            'fecha_corte_registrada_el' => null,
+            'fecha_corte_registrada_por' => null,
+        ]);
+        registrarEventoEvaluacion($id, 'FECHA_CORTE_QUITADA', ['fecha_corte' => $evaluacion->fecha_corte]);
+
+        return back()->with('success', 'Se quitó la fecha de corte: la evaluación vuelve a cubrir todo el periodo.');
+    }
+
+    $fechaCorte = \Carbon\Carbon::parse($data['fecha_corte'])->toDateString();
+    $inicio = \Carbon\Carbon::parse($evaluacion->fecha_inicio)->toDateString();
+    $fin = \Carbon\Carbon::parse($evaluacion->fecha_fin)->toDateString();
+    if ($fechaCorte < $inicio || $fechaCorte >= $fin) {
+        return back()->withErrors(['fecha_corte' => 'La fecha de corte debe estar dentro del periodo (' . \Carbon\Carbon::parse($inicio)->format('d/m/Y') . ' al ' . \Carbon\Carbon::parse($fin)->subDay()->format('d/m/Y') . '). Si el retiro es el último día del periodo no hace falta corte.']);
+    }
+
+    DB::table('evaluacion')->where('id_evaluacion', $id)->update([
+        'fecha_corte' => $fechaCorte,
+        'motivo_corte' => trim($data['motivo_corte']),
+        'fecha_corte_registrada_el' => now(),
+        'fecha_corte_registrada_por' => session('usuario_autenticado.nombre_completo') ?? 'Talento Humano',
+    ]);
+    registrarEventoEvaluacion($id, 'FECHA_CORTE_REGISTRADA', [
+        'fecha_corte' => ['antes' => $evaluacion->fecha_corte, 'despues' => $fechaCorte],
+    ]);
+
+    return back()->with('success', 'Fecha de corte registrada: la evaluación y su informe quedan hasta el ' . \Carbon\Carbon::parse($fechaCorte)->format('d/m/Y') . '.');
+})->name('admin.evaluaciones.fecha-corte');
+
 
 // --- GET: Evaluador actual de un funcionario (admin) ---
 Route::get('/admin/traslados/evaluador-actual/{id_vinc_evaluado}', function (int $idVincEvaluado) {
@@ -4411,7 +4472,7 @@ if (!function_exists('notaSemestrePorTramos')) {
             ->whereIn('ev.tipo_evaluacion', ['SEMESTRE_1', 'SEMESTRE_2', 'PARCIAL'])
             ->where('ev.es_traslado', 0)
             ->orderBy('ev.id_evaluacion')
-            ->select('ev.id_evaluacion', 'ev.estado', 'ev.dias_laborados', 'p.fecha_inicio', 'p.fecha_fin')
+            ->select('ev.id_evaluacion', 'ev.estado', 'ev.dias_laborados', 'p.fecha_inicio', DB::raw('COALESCE(ev.fecha_corte, p.fecha_fin) as fecha_fin'))
             ->get();
 
         if ($evaluaciones->isEmpty()) {
@@ -4580,7 +4641,7 @@ if (!function_exists('tramosDeEvaluaciones')) {
                 ->where('ev.es_traslado', 0)
                 ->whereIn('ev.tipo_evaluacion', ['SEMESTRE_1', 'SEMESTRE_2', 'PARCIAL'])
                 ->orderBy('ev.id_evaluacion')
-                ->get(['ev.id_evaluacion', 'ev.dias_laborados', 'p.fecha_inicio', 'p.fecha_fin']);
+                ->get(['ev.id_evaluacion', 'ev.dias_laborados', 'p.fecha_inicio', DB::raw('COALESCE(ev.fecha_corte, p.fecha_fin) as fecha_fin')]);
 
             $ids = $evs->pluck('id_evaluacion')->all();
             $traslados = DB::table('traslado')
@@ -4675,7 +4736,7 @@ if (!function_exists('obtenerNotaSemestreConsolidada')) {
             ->where('ev.id_vinc_evaluado', $idVincEvaluado)
             ->where('ev.tipo_evaluacion', 'PARCIAL')
             ->where('ev.estado', 'CALIFICADA')
-            ->select('ev.id_evaluacion', 'p.fecha_inicio', 'p.fecha_fin')
+            ->select('ev.id_evaluacion', 'p.fecha_inicio', DB::raw('COALESCE(ev.fecha_corte, p.fecha_fin) as fecha_fin'))
             ->get();
 
         if ($parciales->isNotEmpty()) {
@@ -6470,7 +6531,11 @@ if (!function_exists('prepararInformeSemestral')) {
             'id_periodo' => $evaluacion->id_periodo,
             'sistema' => $sistema,
             'fecha_inicio' => $evaluacion->fecha_inicio,
-            'fecha_fin' => $evaluacion->fecha_fin,
+            // Retiro dentro del periodo: el informe llega hasta la fecha de corte.
+            'fecha_fin' => $evaluacion->fecha_corte ?? $evaluacion->fecha_fin,
+            'fecha_fin_periodo' => $evaluacion->fecha_fin,
+            'fecha_corte' => $evaluacion->fecha_corte ?? null,
+            'motivo_corte' => $evaluacion->motivo_corte ?? null,
         ];
 
         // Competencias uniendo el catálogo (nombre, afirmación y orden)
@@ -6606,6 +6671,9 @@ if (!function_exists('prepararInformeAnual')) {
             'sistema' => $sistema,
             'fecha_inicio' => $evaluacion->fecha_inicio,
             'fecha_fin' => $evaluacion->fecha_fin,
+            'fecha_fin_periodo' => $evaluacion->fecha_fin,
+            'fecha_corte' => null,
+            'motivo_corte' => null,
         ];
 
         // Obtener la calificación consolidada de ambos semestres (semestrales u horas parciales prorrateadas)
@@ -6614,6 +6682,19 @@ if (!function_exists('prepararInformeAnual')) {
 
         $notaSemA = $sem1Data['nota'] ?? null;
         $notaSemB = $sem2Data['nota'] ?? null;
+
+        // Retiro dentro del semestre B: el periodo del informe llega hasta la fecha de corte.
+        $corte = DB::table('evaluacion')
+            ->where('id_vinc_evaluado', $evaluacion->id_vinc_evaluado)
+            ->where('id_periodo', $evaluacion->id_periodo)
+            ->whereNotNull('fecha_corte')
+            ->orderByDesc('fecha_corte')
+            ->first(['fecha_corte', 'motivo_corte']);
+        if ($corte) {
+            $periodo->fecha_fin = $corte->fecha_corte;
+            $periodo->fecha_corte = $corte->fecha_corte;
+            $periodo->motivo_corte = $corte->motivo_corte;
+        }
 
         // Consolidado anual en la escala institucional de 1.0 a 5.0 con un decimal.
         $notaAnual = null;

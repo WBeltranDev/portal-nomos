@@ -1,7 +1,7 @@
 /**
  * Admin Dashboard JS Module
  */
-import { escapeHtml, fetchJson, parseErrorMessage, navegarMenu, renderEnlacesRecurso, abrirModalDecisionRecurso, habilitarBuscadorSelect, habilitarBuscadoresSelect, avisar, confirmarAccion, fechaLocalISO } from './common.js';
+import { escapeHtml, iniciales, fetchJson, parseErrorMessage, navegarMenu, renderEnlacesRecurso, abrirModalDecisionRecurso, habilitarBuscadorSelect, habilitarBuscadoresSelect, avisar, confirmarAccion, fechaLocalISO } from './common.js';
 
 export function filtrarEmpleados() {
     const texto = (document.getElementById('buscador-empleados')?.value || '').trim().toLowerCase();
@@ -165,7 +165,7 @@ export function seleccionarEmpleado(card, empleado) {
         const node = document.getElementById(id);
         if (node) node.innerText = value;
     };
-    setText('empleado-avatar', (empleado.nombres?.[0] || '') + (empleado.apellidos?.[0] || ''));
+    setText('empleado-avatar', iniciales(empleado.nombres, empleado.apellidos));
     setText('empleado-nombre', `${empleado.nombres || ''} ${empleado.apellidos || ''}`.trim());
     setText('empleado-cargo', empleado.nombre_cargo || 'Sin cargo');
     setText('empleado-documento', `${empleado.tipo_documento || ''} ${empleado.documento_identidad || ''}`.trim());

@@ -10,6 +10,12 @@ export function getCsrfToken() {
     return window.APP_CONFIG?.csrfToken || document.querySelector('meta[name="csrf-token"]')?.content || '';
 }
 
+// Iniciales del avatar (primer nombre y primer apellido), en mayúscula y sin tildes.
+export function iniciales(nombres, apellidos) {
+    const inicial = texto => String(texto || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0);
+    return (inicial(nombres) + inicial(apellidos)).toUpperCase();
+}
+
 export function escapeHtml(value) {
     const div = document.createElement('div');
     div.innerText = value ?? '';
